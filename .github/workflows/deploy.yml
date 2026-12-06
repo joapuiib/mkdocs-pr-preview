@@ -22,7 +22,7 @@ on:
       tool-spec:
         description: pip spec for this tool
         type: string
-        default: mkdocs-pr-preview
+        default: git+https://github.com/joapuiib/mkdocs-pr-preview@v1
       comment:
         description: Comment the preview URL on the PR
         type: boolean

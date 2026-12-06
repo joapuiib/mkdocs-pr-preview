@@ -10,6 +10,6 @@ on:
 
 jobs:
   deploy:
-    uses: OWNER/mkdocs-pr-preview/.github/workflows/deploy.yml@v1
+    uses: joapuiib/mkdocs-pr-preview/.github/workflows/deploy.yml@v1
     with:
       build-cmd: properdocs build   # or "mkdocs build"

@@ -37,7 +37,7 @@ The slug comes from the PR head branch: lowercased, with every run of non-alphan
 
    jobs:
      deploy:
-       uses: OWNER/mkdocs-pr-preview/.github/workflows/deploy.yml@v1
+       uses: joapuiib/mkdocs-pr-preview/.github/workflows/deploy.yml@v1
        with:
          build-cmd: mkdocs build   # or "properdocs build"
    ```
@@ -52,7 +52,7 @@ The slug comes from the PR head branch: lowercased, with every run of non-alphan
 | `build-cmd`      | `mkdocs build`      | Build command, without `-d`                          |
 | `requirements`   | `requirements.txt`  | Requirements file of the docs site                   |
 | `python-version` | `3.x`               | Python version                                       |
-| `tool-spec`      | `mkdocs-pr-preview` | pip spec used to install this tool                   |
+| `tool-spec`      | `git+https://github.com/joapuiib/mkdocs-pr-preview@v1` | pip spec used to install this tool                   |
 | `comment`        | `true`              | Comment the preview URL on the PR                    |
 
 ## How it works
