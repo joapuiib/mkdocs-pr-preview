@@ -1,0 +1,91 @@
+# Reusable workflow: build main + PR previews, deploy to GitHub Pages.
+# Usage: see examples/caller.yml
+name: deploy-with-previews
+on:
+  workflow_call:
+    inputs:
+      label:
+        description: PR label that enables a preview
+        type: string
+        default: preview
+      build-cmd:
+        description: Build command (without -d), e.g. "properdocs build"
+        type: string
+        default: mkdocs build
+      requirements:
+        description: Requirements file of the docs site
+        type: string
+        default: requirements.txt
+      python-version:
+        type: string
+        default: 3.x
+      tool-spec:
+        description: pip spec for this tool
+        type: string
+        default: mkdocs-pr-preview
+      comment:
+        description: Comment the preview URL on the PR
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    # PR events: same-repo PRs only; ignore unrelated label changes
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       (github.event.action != 'labeled' && github.event.action != 'unlabeled' ||
+        github.event.label.name == inputs.label))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+          cache-dependency-path: ${{ inputs.requirements }}
+      - run: pip install -r '${{ inputs.requirements }}' '${{ inputs.tool-spec }}'
+      - name: Build main site
+        run: ${{ inputs.build-cmd }} --clean
+      - name: Build PR previews into site/<slug>/
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mkdocs-pr-preview build --label '${{ inputs.label }}' --build-cmd '${{ inputs.build-cmd }}'
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./site/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      pull-requests: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: true   # safe: every run rebuilds the full state
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Comment preview URL
+        if: >-
+          inputs.comment && github.event_name == 'pull_request' &&
+          github.event.action == 'labeled' && github.event.label.name == inputs.label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.deployment.outputs.page_url }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          slug=$(python3 -c "import re,sys;print(re.sub(r'[^a-z0-9]+','-',sys.argv[1].lower()).strip('-'))" "$BRANCH")
+          gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} \
+            --body "Preview: ${URL}${slug}/"

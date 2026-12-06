@@ -1,0 +1,15 @@
+# .github/workflows/deploy.yml in the docs repo. Replaces the plain deploy workflow.
+# Pages source must be "GitHub Actions". Add the label "preview" to a PR to get /<branch-slug>/.
+name: deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    uses: OWNER/mkdocs-pr-preview/.github/workflows/deploy.yml@v1
+    with:
+      build-cmd: properdocs build   # or "mkdocs build"
